@@ -21,11 +21,32 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 # ----------------------------
 def fetch_asset_data(ticker: str, start: str, end: str) -> pd.DataFrame:
     """
-    Fetch historical market data for a given asset.
+    Fetch historical market data for a given asset
+    with guaranteed flat columns and clean structure.
     """
-    df = yf.download(ticker, start=start, end=end, progress=False)
-    df.reset_index(inplace=True)
+    df = yf.download(
+        tickers=ticker,
+        start=start,
+        end=end,
+        progress=False,
+        group_by="column",
+        auto_adjust=False
+    )
+
+    # Ensure flat columns
+    df.columns = [col if isinstance(col, str) else col[0] for col in df.columns]
+
+    df = df.reset_index()
+
+    # Reorder columns explicitly
+    expected_cols = [
+        "Date", "Open", "High", "Low",
+        "Close", "Adj Close", "Volume"
+    ]
+    df = df[expected_cols]
+
     df["Asset"] = ticker
+
     return df
 
 
